@@ -1,16 +1,25 @@
 import os
 import json
 import fitz
+import streamlit as st
 
 from dotenv import load_dotenv
 from google import genai
 
 
-# Load environment variables
+# Load local environment variables
 load_dotenv()
 
+# Get Gemini API key from local .env or Streamlit Cloud Secrets
 API_KEY = os.getenv("GEMINI_API_KEY")
 
+if not API_KEY:
+    try:
+        API_KEY = st.secrets["GEMINI_API_KEY"]
+    except Exception:
+        API_KEY = None
+
+# Initialize Gemini client
 client = genai.Client(api_key=API_KEY) if API_KEY else None
 
 
@@ -51,7 +60,8 @@ def extract_invoice(invoice_text):
 
     if not client:
         raise ValueError(
-            "Gemini API key not found. Check your .env file."
+            "Gemini API key not found. "
+            "Check your .env file or Streamlit Secrets."
         )
 
     if not invoice_text.strip():
@@ -111,7 +121,9 @@ def extract_invoice(invoice_text):
         invoice_data = json.loads(response_text)
 
         if not isinstance(invoice_data, dict):
-            raise ValueError("Gemini response must be a JSON object.")
+            raise ValueError(
+                "Gemini response must be a JSON object."
+            )
 
         return invoice_data
 
@@ -119,4 +131,6 @@ def extract_invoice(invoice_text):
         raise ValueError("Gemini returned invalid JSON.")
 
     except Exception as e:
-        raise ValueError(f"Gemini extraction failed: {str(e)}")
+        raise ValueError(
+            f"Gemini extraction failed: {str(e)}"
+        )
